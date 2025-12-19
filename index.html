@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Animated Scoreboard Overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;font-family:'Poppins',sans-serif}
+    body{
+      margin:0;
+      width:100vw;
+      height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:transparent;
+      overflow:hidden;
+      color:#fff;
+    }.board{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:30px;
+  padding:25px 40px;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  border-radius:28px;
+  box-shadow:0 20px 50px rgba(0,0,0,.65);
+  animation:slideIn .8s ease-out;
+}
+
+@keyframes slideIn{
+  from{transform:translateY(40px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+
+.team{
+  min-width:220px;
+  text-align:center;
+}
+
+.team input{
+  width:100%;
+  background:rgba(255,255,255,.08);
+  border:none;
+  border-radius:14px;
+  padding:10px;
+  color:#fff;
+  font-size:26px;
+  font-weight:600;
+  text-align:center;
+  outline:none;
+  transition:.3s;
+}
+
+.team input:focus{
+  background:rgba(255,255,255,.18);
+}
+
+.score{
+  font-size:72px;
+  font-weight:800;
+  padding:10px 30px;
+  border-radius:18px;
+  background:rgba(0,0,0,.35);
+  animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.05)}
+}
+
+.controls{
+  position:fixed;
+  bottom:30px;
+  display:flex;
+  gap:12px;
+}
+
+button{
+  padding:12px 20px;
+  border:none;
+  border-radius:14px;
+  font-size:16px;
+  cursor:pointer;
+  background:#ff4757;
+  color:white;
+  box-shadow:0 8px 20px rgba(0,0,0,.4);
+  transition:.25s;
+}
+
+button:hover{transform:translateY(-2px)}
+button.alt{background:#1e90ff}
+button.reset{background:#2ed573;color:#000}
+
+  </style>
+</head>
+<body><!-- SCOREBOARD --><div class="board">
+  <div class="team">
+    <input id="teamA" value="TEAM A">
+  </div>  <div class="score" id="score">0 : 0</div>  <div class="team">
+    <input id="teamB" value="TEAM B">
+  </div>
+</div><!-- CONTROLS (ไม่อยากให้โชว์ใน OBS ลบส่วนนี้ได้) --><div class="controls">
+  <button onclick="add('a')">+ ทีม A</button>
+  <button onclick="add('b')" class="alt">+ ทีม B</button>
+  <button onclick="reset()" class="reset">รีเซ็ต</button>
+</div><script type="module">
+// 🔥 Firebase SDK (v9 modular)
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+// ❗ ใส่ config ของคุณตรงนี้
+const firebaseConfig = {
+  apiKey: "AIzaSyBAHgZ2h3msdnFgSEfMyOov--RsFA71iG8",
+  authDomain: "esp-demo-f3970.firebaseapp.com",
+  databaseURL: "https://esp-demo-f3970-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "esp-demo-f3970",
+  storageBucket: "esp-demo-f3970.firebasestorage.app",
+  messagingSenderId: "111789352444",
+  appId: "1:111789352444:web:647380978d83bfb86cbe79",
+  measurementId: "G-83H1GLY970"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const scoreRef = ref(db, 'scoreboard');
+
+const scoreEl = document.getElementById('score');
+const teamA = document.getElementById('teamA');
+const teamB = document.getElementById('teamB');
+
+// 🎥 ฟังค่าจาก Firebase (OBS จะอัปเดตทันที)
+onValue(scoreRef, (snap) => {
+  const d = snap.val() || { a:0, b:0, nameA:'TEAM A', nameB:'TEAM B' };
+  scoreEl.innerText = `${d.a} : ${d.b}`;
+  teamA.value = d.nameA;
+  teamB.value = d.nameB;
+});
+
+// 🎮 ฟังก์ชันควบคุม
+window.add = (t) => {
+  update(scoreRef, { [t]: (Number(scoreEl.innerText.split(' : ')[t==='a'?0:1]) + 1) });
+};
+
+window.reset = () => {
+  set(scoreRef, { a:0, b:0, nameA:teamA.value, nameB:teamB.value });
+};
+
+teamA.oninput = () => update(scoreRef, { nameA: teamA.value });
+teamB.oninput = () => update(scoreRef, { nameB: teamB.value });
+</script></body>
+</html>
